@@ -6,45 +6,33 @@ export function formatDist(m: number) {
   return m < 1000 ? `${Math.round(m)}m` : `${(m / 1000).toFixed(1)}km`;
 }
 
-const PHOTOS_BY_CATEGORY: Record<Category, string[]> = {
+const FALLBACKS: Record<Category, string[]> = {
   'Cafés': [
     'photo-1495474472287-4d71bcdd2085', 'photo-1501339847302-ac426a4a7cbb',
     'photo-1554118811-1e0d58224f24', 'photo-1600093463592-8e36ae95ef56',
-    'photo-1511920170033-f8396924c348', 'photo-1442512595331-e89e73853f31',
-    'photo-1509042239860-f550ce710b93', 'photo-1485808191679-5f86510bd9d4',
-    'photo-1534040385115-33dcb3acba5b', 'photo-1461023058943-07fcbe16d735',
+    'photo-1509042239860-f550ce710b93', 'photo-1461023058943-07fcbe16d735',
   ],
   'Restaurants': [
     'photo-1517248135467-4c7edcad34c4', 'photo-1414235077428-338989a2e8c0',
-    'photo-1552566626-52f8b828a9b2', 'photo-1424847651672-bf20a4b0982b',
-    'photo-1466978913421-dad2ebd01d17', 'photo-1544148103-0773bf10d330',
-    'photo-1537047902294-62a40c20a6ae', 'photo-1559339352-11d035aa65de',
-    'photo-1565299507177-b0ac66763828', 'photo-1540189549336-e6e99c3679fe',
+    'photo-1552566626-52f8b828a9b2', 'photo-1544148103-0773bf10d330',
   ],
   'Bars': [
     'photo-1572116469696-31de0f17cc34', 'photo-1470337458703-46ad1756a187',
     'photo-1543007630-9710e4a00a20', 'photo-1514362545857-3bc16c4c7d1b',
-    'photo-1551024709-8f23befc6f87', 'photo-1527661591475-527312dd65f5',
-    'photo-1566737236500-c8ac43014a67', 'photo-1575037614876-c38a4d44f5b8',
-    'photo-1516997121675-4c2d1684aa3e', 'photo-1538488881038-e252a119ace7',
   ],
   'Parks': [
     'photo-1587300003388-59208cc962cb', 'photo-1559521783-1d1599583485',
-    'photo-1444464666168-49d633b86797', 'photo-1476231682828-37e571bc172f',
-    'photo-1501854140801-50d01698950b', 'photo-1486591978090-58e619d37fe7',
-    'photo-1518531933037-91b2f5f229cc', 'photo-1536431311719-398b6704d4cc',
-    'photo-1468581264429-2548ef9eb732', 'photo-1500534314209-a25ddb2bd429',
+    'photo-1476231682828-37e571bc172f', 'photo-1501854140801-50d01698950b',
   ],
 };
 
-export function getImage(cafe: Cafe, w = 400, h = 300, category: Category = 'Cafés') {
+export function getImage(cafe: Cafe, w = 400, h = 300, category: Category = 'Cafés'): string {
   if (cafe.photos.length > 0) {
     return getPhotoUrl(cafe.photos[0].name, w);
   }
   const seed = Math.abs(cafe.id.split('').reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 0));
-  const pool = PHOTOS_BY_CATEGORY[category];
-  const photo = pool[seed % pool.length];
-  return `https://images.unsplash.com/${photo}?w=${w}&h=${h}&fit=crop&q=80`;
+  const pool = FALLBACKS[category];
+  return `https://images.unsplash.com/${pool[seed % pool.length]}?w=${w}&h=${h}&fit=crop&q=80`;
 }
 
 export function renderStars(rating: number) {

@@ -1,5 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { supabase } from '@/lib/supabase';
+import { createContext, useContext } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 
 type AuthState = {

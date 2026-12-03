@@ -1,0 +1,53 @@
+import { StyleSheet } from 'react-native';
+import type { DARK } from '@/hooks/use-theme';
+
+type Colors = typeof DARK;
+
+export function makeEventStyles(c: Colors) {
+  return StyleSheet.create({
+    safe: { flex: 1, backgroundColor: c.bg },
+    scroll: { flex: 1 },
+    content: { paddingBottom: 60 },
+    header: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 20 },
+    headerLabel: { fontSize: 10, fontWeight: '800', color: c.accent, letterSpacing: 3 },
+    headerTitle: { fontSize: 32, fontWeight: '800', color: c.txt, letterSpacing: -1, marginTop: 2 },
+    headerSub: { fontSize: 13, color: c.muted, marginTop: 4 },
+    pills: { flexGrow: 0, marginBottom: 10 },
+    pillsC: { paddingHorizontal: 20, gap: 8 },
+    pill: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 50, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
+    pillActive: { backgroundColor: c.accent, borderColor: c.accent },
+    pillTxt: { fontSize: 13, fontWeight: '700', color: c.muted },
+    pillTxtActive: { color: c.accentText },
+    genres: { flexGrow: 0, marginBottom: 20 },
+    genresC: { paddingHorizontal: 20, gap: 8 },
+    genrePill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 50, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
+    genrePillActive: { backgroundColor: c.accent + '22', borderColor: c.accent + '88' },
+    genreTxt: { fontSize: 12, fontWeight: '600', color: c.muted },
+    genreTxtActive: { color: c.txt },
+    centered: { alignItems: 'center', marginTop: 60, gap: 12 },
+    loadTxt: { color: c.muted, fontSize: 13 },
+    empty: { margin: 20, padding: 40, backgroundColor: c.surface, borderRadius: 20, alignItems: 'center', borderWidth: 1, borderColor: c.border },
+    emptyIcon: { fontSize: 44, marginBottom: 12 },
+    emptyTitle: { fontSize: 17, fontWeight: '700', color: c.txt, marginBottom: 6 },
+    emptyText: { fontSize: 13, color: c.muted },
+    list: { paddingHorizontal: 20 },
+    resHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+    resTitle: { fontSize: 18, fontWeight: '700', color: c.txt },
+    resCount: { fontSize: 13, color: c.accent, fontWeight: '700' },
+    card: { backgroundColor: c.card, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: c.border, marginBottom: 16 },
+    imgWrap: { position: 'relative' },
+    cardImg: { width: '100%', height: 200, backgroundColor: c.surface },
+    imgPlaceholder: { backgroundColor: c.surface },
+    imgGrad: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 80, backgroundColor: 'rgba(0,0,0,0.5)' },
+    genreTag: { position: 'absolute', top: 12, left: 12, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1 },
+    genreTagTxt: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
+    priceBadge: { position: 'absolute', top: 12, right: 12, backgroundColor: 'rgba(0,0,0,0.75)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
+    priceTxt: { fontSize: 12, fontWeight: '800', color: c.accent },
+    cardBody: { padding: 16 },
+    eventName: { fontSize: 17, fontWeight: '800', color: c.txt, letterSpacing: -0.3, marginBottom: 6 },
+    eventDate: { fontSize: 13, color: c.accent, fontWeight: '700', marginBottom: 4 },
+    eventVenue: { fontSize: 12, color: c.muted, marginBottom: 14 },
+    ticketBtn: { backgroundColor: c.accent, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
+    ticketBtnTxt: { color: c.accentText, fontSize: 13, fontWeight: '800' },
+  });
+}

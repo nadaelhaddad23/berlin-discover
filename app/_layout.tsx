@@ -1,39 +1,37 @@
+import { useState, useCallback } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, View } from 'react-native';
+import { useColorScheme } from 'react-native';
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthContext, useAuthProvider } from '@/hooks/use-auth';
-import { ThemeProvider, useAppTheme } from '@/hooks/use-theme';
-
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+import { ThemeProvider } from '@/hooks/use-theme';
+import { FavoritesContext, useFavoritesProvider } from '@/hooks/use-favorites';
+import { I18nContext, type Lang, getTranslation } from '@/lib/i18n';
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const auth = useAuthProvider();
+  const favs = useFavoritesProvider();
+  const [lang, setLangState] = useState<Lang>('en');
 
-  if (auth.loading) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0C0C0C' }}>
-        <ActivityIndicator size="large" color="#C8F05A" />
-      </View>
-    );
-  }
+  const t = useCallback(getTranslation(lang), [lang]);
+  const setLang = useCallback((l: Lang) => setLangState(l), []);
 
   return (
     <ThemeProvider>
       <AuthContext.Provider value={auth}>
-        <NavThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-          <Stack>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-          </Stack>
-          <StatusBar style="auto" />
-        </NavThemeProvider>
+        <FavoritesContext.Provider value={favs}>
+          <I18nContext.Provider value={{ lang, setLang, t, isRTL: lang === 'ar' }}>
+            <NavThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+              <Stack>
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              </Stack>
+              <StatusBar style="auto" />
+            </NavThemeProvider>
+          </I18nContext.Provider>
+        </FavoritesContext.Provider>
       </AuthContext.Provider>
     </ThemeProvider>
   );

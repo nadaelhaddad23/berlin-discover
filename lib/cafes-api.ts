@@ -7,8 +7,15 @@ const FIELDS = [
   'places.rating', 'places.userRatingCount', 'places.regularOpeningHours',
   'places.currentOpeningHours', 'places.websiteUri',
   'places.internationalPhoneNumber', 'places.types', 'places.addressComponents',
-  'places.photos',
+  'places.photos', 'places.primaryType', 'places.googleMapsUri',
 ].join(',');
+
+const CATEGORY_TYPES: Record<Category, string> = {
+  'Cafés': 'cafe',
+  'Restaurants': 'restaurant',
+  'Bars': 'bar',
+  'Parks': 'park',
+};
 
 function haversineM(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371000, dLat = ((lat2 - lat1) * Math.PI) / 180, dLon = ((lon2 - lon1) * Math.PI) / 180;
@@ -33,7 +40,7 @@ function parsePlaces(raw: any[], lat: number, lng: number): Cafe[] {
       isOpen: p.currentOpeningHours?.openNow ?? p.regularOpeningHours?.openNow ?? null,
       openingHours: p.regularOpeningHours?.weekdayDescriptions ?? null,
       periods: p.regularOpeningHours?.periods ?? null,
-      photos: (p.photos ?? []).slice(0, 5),
+      photos: (p.photos ?? []).slice(0, 5).map((ph: any) => ({ name: ph.name })),
       website: p.websiteUri ?? null,
       phone: p.internationalPhoneNumber ?? null,
       types: p.types ?? [],
@@ -59,14 +66,22 @@ export async function fetchCafesPage(
   pageToken?: string,
   radiusM = 5000,
 ): Promise<{ cafes: Cafe[]; nextPageToken?: string }> {
-  const body: any = {
-    textQuery: CATEGORY_QUERIES[category],
-    maxResultCount: 20,
-    locationBias: {
-      circle: { center: { latitude: lat, longitude: lng }, radius: radiusM },
-    },
-  };
-  if (pageToken) body.pageToken = pageToken;
+  const degOffset = radiusM / 111320;
+  const body: any = pageToken
+    ? { pageToken }
+    : {
+        textQuery: CATEGORY_QUERIES[category],
+        maxResultCount: 20,
+        includedType: CATEGORY_TYPES[category],
+        languageCode: 'en',
+        locationRestriction: {
+          rectangle: {
+            low: { latitude: lat - degOffset, longitude: lng - degOffset * 1.5 },
+            high: { latitude: lat + degOffset, longitude: lng + degOffset * 1.5 },
+          },
+        },
+        rankPreference: 'RELEVANCE',
+      };
 
   const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
     method: 'POST',

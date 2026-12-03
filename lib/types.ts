@@ -7,10 +7,10 @@ export const CATEGORY_ICONS: Record<Category, string> = {
 };
 
 export const CATEGORY_QUERIES: Record<Category, string> = {
-  'Cafés': 'cafe coffee',
-  'Restaurants': 'restaurant',
-  'Bars': 'bar nightclub lounge',
-  'Parks': 'park garden',
+  'Cafés': 'cafes and coffee shops',
+  'Restaurants': 'restaurants and places to eat',
+  'Bars': 'bars pubs nightlife',
+  'Parks': 'parks and gardens',
 };
 
 export type Filter = string;
