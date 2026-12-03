@@ -1,176 +1,443 @@
-import { ScrollView, View, Text, StyleSheet } from 'react-native';
+import { useEffect, useState, useCallback, useMemo } from 'react';
+import {
+  ScrollView, View, Text, Pressable, ActivityIndicator,
+  RefreshControl, TextInput, Modal, SafeAreaView, Linking,
+  useWindowDimensions, StatusBar,
+} from 'react-native';
+import { Image } from 'expo-image';
+import * as Location from 'expo-location';
+import { useFavorites } from '@/hooks/use-favorites';
+import { Cafe, Filter, Category, CATEGORIES, CATEGORY_ICONS, CATEGORY_FILTERS, CATEGORY_FILTER_ICONS, Neighborhood, NEIGHBORHOODS, Vibe, VIBES, VIBE_ICONS } from '@/lib/types';
+import { geocode, fetchCafes, fetchCafesPage } from '@/lib/cafes-api';
+import { formatDist, getImage, renderStars, matchesFilter, matchesVibe, openDirections, cafeToFav } from '@/lib/cafes-helpers';
+import { useAppTheme } from '@/hooks/use-theme';
+import { makeStyles, makeDtStyles } from './index.styles';
 
-export default function HomeScreen() {
+const DEFAULT_CITY = 'Berlin';
+const DEFAULT_LAT = 52.52;
+const DEFAULT_LNG = 13.405;
+
+// ─── Detail Modal ─────────────────────────────────────────────────────────────
+
+function InfoRow({ icon, label, text, highlight }: { icon: string; label: string; text: string; highlight?: boolean }) {
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <View>
-            <Text style={styles.cityLabel}>Tonight in Berlin</Text>
-            <Text style={styles.appTitle}>Roami.</Text>
-            <Text style={styles.appSubtitle}>What's happening around you</Text>
-          </View>
-          <View style={styles.liveBadge}>
-            <Text style={styles.liveText}>● LIVE</Text>
-          </View>
-        </View>
+    <View style={dt.infoRow}>
+      <Text style={dt.infoIcon}>{icon}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={dt.infoLabel}>{label}</Text>
+        <Text style={[dt.infoTxt, highlight && dt.infoLink]} numberOfLines={2}>{text}</Text>
       </View>
-
-      {/* Tabs */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs}>
-        {['All', '🎧 DJ & Clubs', '🍜 Eat', '☕ Cafés', '🏙️ Rooftop'].map((tab, i) => (
-          <View key={tab} style={[styles.tab, i === 0 && styles.tabActive]}>
-            <Text style={[styles.tabText, i === 0 && styles.tabTextActive]}>{tab}</Text>
-          </View>
-        ))}
-      </ScrollView>
-
-      {/* Happening Now */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Happening now</Text>
-          <Text style={styles.sectionLink}>See map →</Text>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.nowCard}>
-            <View style={styles.nowCardTop}>
-              <Text style={[styles.nowType, { color: '#ff5a7e' }]}>DJ SET</Text>
-              <Text style={styles.nowBusy}>🔴 Busy</Text>
-            </View>
-            <Text style={styles.nowName}>Berghain Kantine</Text>
-            <Text style={styles.nowDetail}>Friedrichshain · Since 20:00</Text>
-            <View style={styles.nowTag}><Text style={styles.nowTagText}>Techno</Text></View>
-          </View>
-          <View style={styles.nowCard}>
-            <View style={styles.nowCardTop}>
-              <Text style={[styles.nowType, { color: '#ff9d5a' }]}>RESTAURANT</Text>
-              <Text style={styles.nowBusy}>🟡 ~20 min</Text>
-            </View>
-            <Text style={styles.nowName}>Lon Men's Noodle</Text>
-            <Text style={styles.nowDetail}>Mitte · Worth it ✦</Text>
-            <View style={styles.nowTag}><Text style={styles.nowTagText}>Taiwanese</Text></View>
-          </View>
-          <View style={styles.nowCard}>
-            <View style={styles.nowCardTop}>
-              <Text style={[styles.nowType, { color: '#5ae8ff' }]}>CAFÉ</Text>
-              <Text style={styles.nowBusy}>🟢 Quiet</Text>
-            </View>
-            <Text style={styles.nowName}>Concierge Coffee</Text>
-            <Text style={styles.nowDetail}>Mitte · Laptop ok</Text>
-            <View style={styles.nowTag}><Text style={styles.nowTagText}>Study-friendly</Text></View>
-          </View>
-        </ScrollView>
-      </View>
-
-      {/* Starting Soon */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Starting soon</Text>
-          <Text style={styles.sectionLink}>All events →</Text>
-        </View>
-        {[
-          { time: '23:00', name: 'Tresor — Surgeon B2B', venue: 'Mitte · Tresor Club', genre: 'Techno', price: '€15' },
-          { time: '00:30', name: 'Rooftop Sunset Sessions', venue: 'Neukölln · Klunkerkranich', genre: 'House', price: 'Free' },
-        ].map((event) => (
-          <View key={event.name} style={styles.eventCard}>
-            <View style={styles.eventTimeBox}>
-              <Text style={styles.eventTime}>{event.time}</Text>
-            </View>
-            <View style={styles.eventInfo}>
-              <Text style={styles.eventName}>{event.name}</Text>
-              <Text style={styles.eventVenue}>{event.venue}</Text>
-              <View style={styles.eventTags}>
-                <View style={styles.etagGenre}><Text style={styles.etagGenreText}>{event.genre}</Text></View>
-                <View style={styles.etagPrice}><Text style={styles.etagPriceText}>{event.price}</Text></View>
-              </View>
-            </View>
-          </View>
-        ))}
-      </View>
-
-      {/* Eat & Drink */}
-      <View style={[styles.section, { marginBottom: 40 }]}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Eat & drink</Text>
-          <Text style={styles.sectionLink}>See all →</Text>
-        </View>
-        {[
-          { name: 'Nobelhart & Schmutzig', area: 'Kreuzberg · Fine dining', rating: '4.8', wait: '~35 min', price: '€€€€' },
-          { name: "Mustafa's Gemüse Kebap", area: 'Kreuzberg · Street food', rating: '4.9', wait: '~45 min', price: '€' },
-        ].map((place) => (
-          <View key={place.name} style={styles.placeCard}>
-            <View style={styles.placeTop}>
-              <View>
-                <Text style={styles.placeName}>{place.name}</Text>
-                <Text style={styles.placeArea}>{place.area}</Text>
-              </View>
-              <Text style={styles.placeRating}>★ {place.rating}</Text>
-            </View>
-            <View style={styles.placeTags}>
-              <View style={styles.worthTag}><Text style={styles.worthTagText}>✦ Worth it</Text></View>
-              <View style={styles.ptag}><Text style={styles.ptagText}>Date spot</Text></View>
-            </View>
-            <View style={styles.placeMeta}>
-              <Text style={styles.metaText}>⏱ {place.wait}</Text>
-              <Text style={styles.metaText}>{place.price}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
-
-    </ScrollView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0f' },
-  header: { padding: 20, paddingTop: 60 },
-  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  cityLabel: { fontSize: 11, letterSpacing: 2, color: 'rgba(240,240,245,0.45)', textTransform: 'uppercase' },
-  appTitle: { fontSize: 36, fontWeight: '700', color: '#f0f0f5', letterSpacing: -1, marginTop: 4 },
-  appSubtitle: { fontSize: 13, color: 'rgba(240,240,245,0.45)', marginTop: 4 },
-  liveBadge: { backgroundColor: '#e8ff5a', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
-  liveText: { fontSize: 10, fontWeight: '700', color: '#0a0a0f', letterSpacing: 1 },
-  tabs: { paddingHorizontal: 20, marginBottom: 8 },
-  tab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10, marginRight: 8, backgroundColor: 'transparent' },
-  tabActive: { backgroundColor: '#e8ff5a' },
-  tabText: { fontSize: 13, fontWeight: '500', color: 'rgba(240,240,245,0.45)' },
-  tabTextActive: { color: '#0a0a0f' },
-  section: { paddingHorizontal: 20, marginTop: 24 },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  sectionTitle: { fontSize: 16, fontWeight: '600', color: '#f0f0f5' },
-  sectionLink: { fontSize: 12, color: '#e8ff5a' },
-  nowCard: { width: 160, backgroundColor: '#13131a', borderRadius: 16, padding: 14, marginRight: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  nowCardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  nowType: { fontSize: 10, fontWeight: '600', letterSpacing: 1 },
-  nowBusy: { fontSize: 10, color: 'rgba(240,240,245,0.45)' },
-  nowName: { fontSize: 14, fontWeight: '600', color: '#f0f0f5', marginBottom: 4 },
-  nowDetail: { fontSize: 11, color: 'rgba(240,240,245,0.45)' },
-  nowTag: { marginTop: 8, backgroundColor: 'rgba(232,255,90,0.12)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' },
-  nowTagText: { fontSize: 10, color: '#e8ff5a' },
-  eventCard: { backgroundColor: '#13131a', borderRadius: 16, padding: 14, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  eventTimeBox: { minWidth: 44, alignItems: 'center' },
-  eventTime: { fontSize: 16, fontWeight: '700', color: '#e8ff5a' },
-  eventInfo: { flex: 1 },
-  eventName: { fontSize: 14, fontWeight: '600', color: '#f0f0f5', marginBottom: 2 },
-  eventVenue: { fontSize: 12, color: 'rgba(240,240,245,0.45)' },
-  eventTags: { flexDirection: 'row', gap: 5, marginTop: 6 },
-  etagGenre: { backgroundColor: 'rgba(232,255,90,0.1)', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
-  etagGenreText: { fontSize: 10, color: '#e8ff5a' },
-  etagPrice: { backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
-  etagPriceText: { fontSize: 10, color: 'rgba(240,240,245,0.45)' },
-  placeCard: { backgroundColor: '#13131a', borderRadius: 16, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  placeTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  placeName: { fontSize: 14, fontWeight: '600', color: '#f0f0f5' },
-  placeArea: { fontSize: 11, color: 'rgba(240,240,245,0.45)', marginTop: 2 },
-  placeRating: { fontSize: 13, fontWeight: '600', color: '#e8ff5a' },
-  placeTags: { flexDirection: 'row', gap: 5, marginTop: 8 },
-  worthTag: { backgroundColor: 'rgba(232,255,90,0.12)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
-  worthTagText: { fontSize: 10, color: '#e8ff5a' },
-  ptag: { backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
-  ptagText: { fontSize: 10, color: 'rgba(240,240,245,0.45)' },
-  placeMeta: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
-  metaText: { fontSize: 11, color: 'rgba(240,240,245,0.45)' },
-});
+function Detail({ cafe, onClose, isFav, onFav, dt, colors }: { cafe: Cafe; onClose: () => void; isFav: boolean; onFav: () => void; dt: ReturnType<typeof makeDtStyles>; colors: { accent: string; muted: string; txt: string } }) {
+  return (
+    <Modal animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <SafeAreaView style={dt.root}>
+        <StatusBar barStyle="light-content" />
+        <ScrollView showsVerticalScrollIndicator={false}>
+
+          <View style={dt.heroWrap}>
+            <Image source={{ uri: getImage(cafe, 800, 500) }} style={dt.hero} contentFit="cover" transition={400} />
+            <View style={dt.heroGrad} />
+            <Pressable onPress={onClose} style={dt.closeBtn}><Text style={dt.closeTxt}>✕</Text></Pressable>
+            <Pressable onPress={onFav} style={dt.favBtn}>
+              <Text style={{ fontSize: 20 }}>{isFav ? '❤️' : '🤍'}</Text>
+            </Pressable>
+            <View style={dt.heroMeta}>
+              {cafe.isOpen !== null && (
+                <View style={[dt.openBadge, cafe.isOpen ? dt.openY : dt.openN]}>
+                  <View style={[dt.dot, { backgroundColor: cafe.isOpen ? colors.accent : '#EF4444' }]} />
+                  <Text style={dt.openTxt}>{cafe.isOpen ? 'Open now' : 'Closed'}</Text>
+                </View>
+              )}
+              <Text style={dt.heroName}>{cafe.name}</Text>
+              {cafe.neighborhood && <Text style={dt.heroNh}>📍 {cafe.neighborhood}</Text>}
+            </View>
+          </View>
+
+          <View style={dt.body}>
+            {cafe.rating && (
+              <View style={dt.ratingRow}>
+                <Text style={dt.stars}>{renderStars(cafe.rating)}</Text>
+                <Text style={dt.ratingNum}>{cafe.rating.toFixed(1)}</Text>
+                {cafe.userRatingCount && <Text style={dt.ratingCount}>({cafe.userRatingCount.toLocaleString()} reviews)</Text>}
+                {cafe.distanceM != null && <Text style={dt.distChip}>{formatDist(cafe.distanceM)}</Text>}
+              </View>
+            )}
+
+            <View style={dt.infoCard}>
+              {cafe.address && <InfoRow icon="📍" label="Address" text={cafe.address} />}
+              {cafe.phone && <InfoRow icon="📞" label="Phone" text={cafe.phone} />}
+              {cafe.website && (
+                <Pressable onPress={() => Linking.openURL(cafe.website!)}>
+                  <InfoRow icon="🌐" label="Website" text={cafe.website} highlight />
+                </Pressable>
+              )}
+            </View>
+
+            {cafe.openingHours && (
+              <View style={dt.hoursCard}>
+                <Text style={dt.hoursTitle}>Opening hours</Text>
+                {cafe.openingHours.map((line, i) => {
+                  const [day, ...rest] = line.split(': ');
+                  const isToday = i === new Date().getDay();
+                  return (
+                    <View key={i} style={[dt.hoursRow, isToday && dt.hoursRowToday]}>
+                      <Text style={[dt.hoursDay, isToday && dt.hoursDayToday]}>{day}</Text>
+                      <Text style={[dt.hoursTime, isToday && { color: colors.accent }]}>{rest.join(': ')}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+
+            <Pressable style={dt.mainBtn} onPress={() => openDirections(cafe.lat, cafe.lon, cafe.name)}>
+              <Text style={dt.mainBtnTxt}>Get Directions</Text>
+            </Pressable>
+            <Pressable style={[dt.secBtn, isFav && dt.secBtnRed]} onPress={onFav}>
+              <Text style={[dt.secBtnTxt, isFav && { color: '#EF4444' }]}>
+                {isFav ? 'Remove from favorites' : 'Save to favorites'}
+              </Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+// ─── Home Screen ──────────────────────────────────────────────────────────────
+
+export default function HomeScreen() {
+  const { width: ww } = useWindowDimensions();
+  const { colors, isDark, toggle } = useAppTheme();
+  const s = makeStyles(colors);
+  const dt = makeDtStyles(colors);
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const [cafes, setCafes] = useState<Cafe[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [nextPageToken, setNextPageToken] = useState<string | undefined>();
+  const [currentCoords, setCurrentCoords] = useState({ lat: DEFAULT_LAT, lng: DEFAULT_LNG });
+  const [error, setError] = useState<string | null>(null);
+  const [category, setCategory] = useState<Category>('Cafés');
+  const [neighborhood, setNeighborhood] = useState<Neighborhood | null>(null);
+  const [vibe, setVibe] = useState<Vibe | null>(null);
+  const [filter, setFilter] = useState<Filter>('All');
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<Cafe | null>(null);
+  const [city, setCity] = useState(DEFAULT_CITY);
+  const [cityInput, setCityInput] = useState('');
+  const [citySearching, setCitySearching] = useState(false);
+
+  const loadCoords = useCallback(async (lat: number, lng: number, label: string, cat: Category = category, radiusM = 5000) => {
+    setError(null); setCity(label); setCurrentCoords({ lat, lng });
+    const { cafes: newCafes, nextPageToken: token } = await fetchCafes(lat, lng, cat, radiusM);
+    setCafes(newCafes.sort((a, b) => (a.distanceM ?? 0) - (b.distanceM ?? 0)));
+    setNextPageToken(token);
+  }, [category]);
+
+  const loadDefault = useCallback(async () => {
+    setError(null);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status === 'granted') {
+        const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+        const [geo] = await Location.reverseGeocodeAsync({ latitude: loc.coords.latitude, longitude: loc.coords.longitude });
+        await loadCoords(loc.coords.latitude, loc.coords.longitude, geo?.city || geo?.subregion || DEFAULT_CITY);
+        return;
+      }
+    } catch {}
+    try { await loadCoords(DEFAULT_LAT, DEFAULT_LNG, DEFAULT_CITY); }
+    catch (e: any) { setError(e.message); }
+  }, [loadCoords]);
+
+  const switchCategory = useCallback(async (cat: Category) => {
+    setCategory(cat);
+    setFilter('All');
+    setCafes([]);
+    setLoading(true);
+    const radius = neighborhood ? 1500 : 5000;
+    try { await loadCoords(currentCoords.lat, currentCoords.lng, city, cat, radius); }
+    catch (e: any) { setError(e.message); }
+    finally { setLoading(false); }
+  }, [currentCoords, city, neighborhood, loadCoords]);
+
+  const switchNeighborhood = useCallback(async (hood: Neighborhood | null) => {
+    setNeighborhood(hood);
+    setFilter('All');
+    setCafes([]);
+    setLoading(true);
+    const lat = hood?.lat ?? currentCoords.lat;
+    const lng = hood?.lng ?? currentCoords.lng;
+    const label = hood ? `Berlin · ${hood.name}` : city.startsWith('Berlin · ') ? 'Berlin' : city;
+    const radius = hood ? 1500 : 5000;
+    try { await loadCoords(lat, lng, label, category, radius); }
+    catch (e: any) { setError(e.message); }
+    finally { setLoading(false); }
+  }, [currentCoords, city, category, loadCoords]);
+
+  const loadMore = useCallback(async () => {
+    if (!nextPageToken || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const { cafes: more, nextPageToken: token } = await fetchCafesPage(currentCoords.lat, currentCoords.lng, category, nextPageToken);
+      setCafes(prev => {
+        const ids = new Set(prev.map(c => c.id));
+        const unique = more.filter(c => !ids.has(c.id));
+        return [...prev, ...unique].sort((a, b) => (a.distanceM ?? 0) - (b.distanceM ?? 0));
+      });
+      setNextPageToken(token);
+    } catch {}
+    finally { setLoadingMore(false); }
+  }, [nextPageToken, loadingMore, currentCoords]);
+
+  const searchCity = useCallback(async () => {
+    if (!cityInput.trim()) return;
+    setCitySearching(true); setError(null);
+    try {
+      const { lat, lng } = await geocode(cityInput.trim());
+      await loadCoords(lat, lng, cityInput.trim());
+      setCityInput('');
+    } catch (e: any) { setError(e.message); }
+    finally { setCitySearching(false); }
+  }, [cityInput, loadCoords]);
+
+  useEffect(() => { loadDefault().finally(() => setLoading(false)); }, [loadDefault]);
+  const onRefresh = useCallback(async () => { setRefreshing(true); await loadDefault(); setRefreshing(false); }, [loadDefault]);
+
+  const filtered = useMemo(() => {
+    let list = cafes.filter(c => matchesFilter(c, filter, category));
+    if (vibe) list = list.filter(c => matchesVibe(c, vibe));
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter(c => c.name.toLowerCase().includes(q) || c.address?.toLowerCase().includes(q));
+    }
+    return list;
+  }, [cafes, filter, vibe, search, category]);
+
+  const cols = ww > 700 ? 3 : 2;
+  const cardW = (ww - 40 - 12 * (cols - 1)) / cols;
+
+  return (
+    <SafeAreaView style={s.safe}>
+      <StatusBar barStyle="light-content" />
+      <ScrollView
+        style={s.scroll}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={s.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
+      >
+        {/* Header */}
+        <View style={s.header}>
+          <View style={s.headerTop}>
+            <View>
+              <Text style={s.headerLabel}>ROAMI</Text>
+              <Text style={s.headerCity}>{city}</Text>
+            </View>
+            <View style={s.headerRight}>
+              <Pressable onPress={toggle} style={s.themeBtn}>
+                <Text style={{ fontSize: 16 }}>{isDark ? '☀️' : '🌙'}</Text>
+              </Pressable>
+              <View style={s.headerDot} />
+            </View>
+          </View>
+          <Text style={s.headerSub}>Find your perfect spot</Text>
+
+          <View style={s.searchBar}>
+            <Text style={s.searchIcon}>🔍</Text>
+            <TextInput
+              style={s.searchInput}
+              placeholder="Search cafés..."
+              placeholderTextColor={colors.muted}
+              value={search}
+              onChangeText={setSearch}
+              returnKeyType="search"
+            />
+            {search.length > 0 && (
+              <Pressable onPress={() => setSearch('')} hitSlop={8}>
+                <Text style={{ color: MUTED }}>✕</Text>
+              </Pressable>
+            )}
+          </View>
+
+          <View style={s.cityRow}>
+            <TextInput
+              style={s.cityInput}
+              placeholder="Explore another city..."
+              placeholderTextColor={colors.muted}
+              value={cityInput}
+              onChangeText={setCityInput}
+              onSubmitEditing={searchCity}
+              returnKeyType="go"
+            />
+            <Pressable style={s.cityBtn} onPress={searchCity} disabled={citySearching}>
+              {citySearching
+                ? <ActivityIndicator color="#000" size="small" />
+                : <Text style={s.cityBtnTxt}>Go →</Text>}
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Neighborhoods */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.neighborhoods} contentContainerStyle={s.neighborhoodsC}>
+          {NEIGHBORHOODS.map(hood => {
+            const active = neighborhood?.name === hood.name;
+            return (
+              <Pressable
+                key={hood.name}
+                onPress={() => switchNeighborhood(active ? null : hood)}
+                style={[s.hood, active && s.hoodActive]}
+              >
+                <Text style={s.hoodEmoji}>{hood.emoji}</Text>
+                <Text style={[s.hoodTxt, active && s.hoodTxtActive]}>{hood.name}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {/* Category tabs */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.categories} contentContainerStyle={s.categoriesC}>
+          {CATEGORIES.map(cat => {
+            const active = category === cat;
+            return (
+              <Pressable key={cat} onPress={() => switchCategory(cat)} style={[s.catTab, active && s.catTabActive]}>
+                <Text style={s.catIcon}>{CATEGORY_ICONS[cat]}</Text>
+                <Text style={[s.catLabel, active && s.catLabelActive]}>{cat}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {/* Vibe filters */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.vibeRow} contentContainerStyle={s.vibeRowC}>
+          {VIBES.map(v => {
+            const active = vibe === v;
+            return (
+              <Pressable key={v} onPress={() => setVibe(active ? null : v)} style={[s.vibePill, active && s.vibePillActive]}>
+                <Text style={s.vibeIcon}>{VIBE_ICONS[v]}</Text>
+                <Text style={[s.vibeTxt, active && s.vibeTxtActive]}>{v}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {/* Filters */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.filters} contentContainerStyle={s.filtersC}>
+          {CATEGORY_FILTERS[category].map(f => {
+            const active = filter === f;
+            return (
+              <Pressable key={f} onPress={() => setFilter(f)} style={[s.pill, active && s.pillActive]}>
+                <Text style={{ fontSize: 12, opacity: active ? 1 : 0.5 }}>{CATEGORY_FILTER_ICONS[f] ?? '✦'}</Text>
+                <Text style={[s.pillTxt, active && s.pillTxtActive]}>{f}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {/* States */}
+        {loading && (
+          <View style={s.centered}>
+            <ActivityIndicator color={colors.accent} size="large" />
+            <Text style={s.loadTxt}>Discovering {category.toLowerCase()} in {city}…</Text>
+          </View>
+        )}
+
+        {!loading && error && (
+          <View style={s.errBox}>
+            <Text style={s.errTitle}>Couldn't load cafés</Text>
+            <Text style={s.errText}>{error}</Text>
+            <Pressable style={s.btn} onPress={onRefresh}><Text style={s.btnTxt}>Retry</Text></Pressable>
+          </View>
+        )}
+
+        {/* Grid */}
+        {!loading && !error && filtered.length > 0 && (
+          <View style={s.results}>
+            <View style={s.resHeader}>
+              <Text style={s.resTitle}>{filter === 'All' ? `Nearby ${category.toLowerCase()}` : filter}</Text>
+              <Text style={s.resCount}>{filtered.length}</Text>
+            </View>
+            <View style={s.grid}>
+              {filtered.map(cafe => {
+                const fav = isFavorite(cafeToFav(cafe).id);
+                return (
+                  <Pressable key={cafe.id} style={[s.card, { width: cardW }]} onPress={() => setSelected(cafe)}>
+                    <View style={s.imgWrap}>
+                      <Image source={{ uri: getImage(cafe, 400, 300, category) }} style={s.cardImg} contentFit="cover" transition={300} />
+                      <View style={s.imgGrad} />
+                      <Pressable style={s.cardFav} onPress={() => toggleFavorite(cafeToFav(cafe))} hitSlop={10}>
+                        <Text style={{ fontSize: 14 }}>{fav ? '❤️' : '🤍'}</Text>
+                      </Pressable>
+                      {cafe.isOpen !== null && (
+                        <View style={[s.openDot, { backgroundColor: cafe.isOpen ? colors.accent : '#EF4444' }]} />
+                      )}
+                      {cafe.rating && (
+                        <View style={s.ratingBadge}>
+                          <Text style={s.ratingBadgeTxt}>★ {cafe.rating.toFixed(1)}</Text>
+                        </View>
+                      )}
+                    </View>
+                    <View style={s.cardBody}>
+                      <Text style={s.cardName} numberOfLines={1}>{cafe.name}</Text>
+                      <View style={s.cardMeta}>
+                        {cafe.neighborhood && <Text style={s.cardNh} numberOfLines={1}>{cafe.neighborhood}</Text>}
+                        {cafe.distanceM != null && <Text style={s.cardDist}>{formatDist(cafe.distanceM)}</Text>}
+                      </View>
+                      {cafe.isOpen !== null && (
+                        <Text style={[s.openLabel, { color: cafe.isOpen ? colors.accent : '#EF4444' }]}>
+                          {cafe.isOpen ? 'Open now' : 'Closed'}
+                        </Text>
+                      )}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
+        {/* Load more */}
+        {!loading && !error && nextPageToken && filtered.length > 0 && filter === 'All' && !search && (
+          <View style={{ paddingHorizontal: 20, marginTop: 16 }}>
+            <Pressable style={s.loadMoreBtn} onPress={loadMore} disabled={loadingMore}>
+              {loadingMore
+                ? <ActivityIndicator color="#000" size="small" />
+                : <Text style={s.loadMoreTxt}>Load more cafés →</Text>}
+            </Pressable>
+          </View>
+        )}
+
+        {!loading && !error && filtered.length === 0 && cafes.length > 0 && (
+          <View style={s.empty}>
+            <Text style={s.emptyTitle}>{search ? `No results for "${search}"` : `No ${filter} cafés found`}</Text>
+            <Pressable style={s.btn} onPress={() => { setFilter('All'); setSearch(''); }}>
+              <Text style={s.btnTxt}>Clear filters</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {!loading && !error && cafes.length === 0 && (
+          <View style={s.empty}>
+            <Text style={s.emptyTitle}>No cafés found nearby</Text>
+            <Text style={s.emptyText}>Try searching a different city</Text>
+          </View>
+        )}
+      </ScrollView>
+
+      {selected && (
+        <Detail
+          cafe={selected}
+          onClose={() => setSelected(null)}
+          isFav={isFavorite(cafeToFav(selected).id)}
+          onFav={() => toggleFavorite(cafeToFav(selected))}
+          dt={dt}
+          colors={colors}
+        />
+      )}
+    </SafeAreaView>
+  );
+}

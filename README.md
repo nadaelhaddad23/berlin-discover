@@ -1,54 +1,59 @@
-<<<<<<< HEAD
-# Welcome to your Expo app 👋
+# Roami — Discover Berlin
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A mobile-first discovery app for exploring Berlin's cafés, restaurants, bars, parks, and events — organized by neighborhood (Kiez) and filtered by vibe.
 
-## Get started
+Built with **React Native + Expo**, written in **TypeScript**, styled with a custom theme system that supports dark and light mode.
 
-1. Install dependencies
+![Roami screenshot](https://via.placeholder.com/1200x600/0C0C0C/C8F05A?text=Roami+%E2%80%94+Berlin+Discover)
 
-   ```bash
-   npm install
-   ```
+## What it does
 
-2. Start the app
+- **Browse by category** — Cafés ☕ · Restaurants 🍽️ · Bars 🍸 · Parks 🌳
+- **Focus by Kiez** — Mitte · Kreuzberg · Neukölln · Prenzlauer Berg · Friedrichshain · Charlottenburg · Schöneberg · Wedding
+- **Filter by vibe** — Late Night · Biergarten · Work Friendly · Live Music · Outdoor · Rooftop · Party Mode · Brunch Spot
+- **See what's on tonight** — curated Berlin events (concerts, clubs, markets, sports, theater)
+- **Save favorites** — build your personal Berlin list
+- **Dark / light mode** — one-tap toggle
 
-   ```bash
-   npx expo start
-   ```
+## Tech stack
 
-In the output, you'll find options to open the app in a
+- **React Native** with **Expo Router** (file-based routing)
+- **TypeScript** end-to-end
+- **Google Places API (New)** for real-time café/restaurant/bar/park data
+- **expo-image** for performant, cached image loading
+- **expo-location** for geolocation
+- Clean file structure: `/lib` for data & types, `/hooks` for state, `/app` for screens, styles co-located per screen
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Architecture highlights
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- **Theme system** built on React Context — a single `useAppTheme()` hook powers every colored surface in the app
+- **Generated StyleSheets** — `makeStyles(colors)` pattern keeps styles typed and theme-reactive without runtime overhead
+- **Pluggable data layer** — swap Google Places for any other geo API by implementing one function in `lib/cafes-api.ts`
+- **Category + vibe + neighborhood filtering** — three orthogonal filter dimensions applied client-side over the same result set
 
-## Get a fresh project
-
-When you're ready, run:
+## Run it locally
 
 ```bash
-npm run reset-project
+git clone https://github.com/nadaelhaddad23/berlin-discover.git
+cd berlin-discover
+npm install
+cp .env.example .env    # fill in your Google Places API key
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Scan the QR code with the **Expo Go** app on your phone (iOS App Store / Android Play Store).
 
-## Learn more
+## Roadmap
 
-To learn more about developing your project with Expo, look at the following resources:
+- [ ] Map view with pins per Kiez
+- [ ] User-generated vibe tags (community curation)
+- [ ] Trip planner — build a day of Berlin spots
+- [ ] German + English UI toggle
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Credits
 
-## Join the community
+Place data by [Google Places API](https://developers.google.com/maps/documentation/places/web-service/overview). Event curation hand-picked from real Berlin venues. Fallback imagery from [Unsplash](https://unsplash.com).
 
-Join our community of developers creating universal apps.
+---
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
-=======
-# berlin-discover
->>>>>>> origin/main
+Built by [Nada El Haddad](https://github.com/nadaelhaddad23).
